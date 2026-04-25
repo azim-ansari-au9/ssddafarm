@@ -289,7 +289,7 @@ const contactItems = [
   {
     title: "Website",
     detail: "Visit our official brand destination.",
-    value: "ssddafar.com"
+    value: "ssddafarm.com"
   },
   {
     title: "Email",
@@ -328,9 +328,11 @@ function getCurrentPath() {
     return "/";
   }
 
-  return ["/", "/about", "/contact"].includes(window.location.pathname)
-    ? window.location.pathname
-    : "/";
+  const pathname = window.location.pathname;
+  const normalizedPath =
+    pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+
+  return ["/", "/about", "/contact"].includes(normalizedPath) ? normalizedPath : "/";
 }
 
 function SocialIcon({ icon }) {
@@ -389,15 +391,21 @@ function App() {
         body: JSON.stringify(formData)
       });
 
-      const result = await response.json().catch(() => ({}));
+      const contentType = response.headers.get("content-type") || "";
+      const isJson = contentType.includes("application/json");
+      const result = isJson ? await response.json().catch(() => null) : null;
 
       if (!response.ok) {
-        throw new Error(result.message || "Unable to submit right now.");
+        throw new Error(result?.message || "Unable to submit right now.");
+      }
+
+      if (!result?.message) {
+        throw new Error("Contact API did not return a valid response.");
       }
 
       setFormState({
         status: "success",
-        message: result.message || "Your message has been sent successfully."
+        message: result.message
       });
       setFormData(initialForm);
     } catch (error) {
@@ -462,7 +470,7 @@ function App() {
                     </a>
                     <a
                       className="secondary-button"
-                      href="https://ssddafar.com"
+                      href="https://ssddafarm.com"
                       target="_blank"
                       rel="noreferrer"
                     >

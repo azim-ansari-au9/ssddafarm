@@ -11,7 +11,7 @@ const host = process.env.HOST || "0.0.0.0";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const distPath = path.resolve(__dirname, "../dist");
-const mongoUri = (process.env.MONGODB_URI || "mongodb://localhost:27017/asim").trim();
+const mongoUri = (process.env.MONGODB_URI || "mongodb+srv://propupproud_db_user:AKXT3tFPquQW3QPg@cluster0.8ta6err.mongodb.net/?appName=Cluster0").trim();
 const mongoDbName = (process.env.MONGODB_DB_NAME || "ssddform").trim();
 let dbConnectionPromise = null;
 
