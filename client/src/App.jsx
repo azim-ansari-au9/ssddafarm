@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import heroFarm from "./assets/hero-farm.svg";
 import makhanaImage from "./assets/makhana.svg";
 import moringaImage from "./assets/moringa.svg";
@@ -32,6 +32,10 @@ const products = [
     name: "Premium Makhana",
     price: "Farm-fresh snack",
     image: makhanaImage,
+    marketplace: {
+      amazon: "https://www.amazon.in/s?k=ssdda+farm+makhana",
+      flipkart: "https://www.flipkart.com/search?q=ssdda+farm+makhana"
+    },
     teaser:
       "Low in fat, gluten-free, and rich in protein and fiber for everyday healthy snacking.",
     intro:
@@ -85,6 +89,10 @@ const products = [
     name: "Moringa Powder",
     price: "Nutrient-dense superfood",
     image: moringaImage,
+    marketplace: {
+      amazon: "https://www.amazon.in/s?k=ssdda+farm+moringa+powder",
+      flipkart: "https://www.flipkart.com/search?q=ssdda+farm+moringa+powder"
+    },
     teaser:
       "A powerful green powder made from dried Moringa oleifera leaves, known as the miracle tree.",
     intro:
@@ -154,6 +162,10 @@ const products = [
     name: "Flax Seeds",
     price: "Fiber and omega-3 rich",
     image: flaxseedImage,
+    marketplace: {
+      amazon: "https://www.amazon.in/s?k=ssdda+farm+flax+seeds",
+      flipkart: "https://www.flipkart.com/search?q=ssdda+farm+flax+seeds"
+    },
     teaser:
       "Tiny, nutrient-dense seeds rich in omega-3 fatty acids, lignans, fiber, and protein.",
     intro:
@@ -289,19 +301,25 @@ const contactItems = [
   {
     title: "Website",
     detail: "Visit our official brand destination.",
-    value: "ssddafarm.com"
+    value: "ssddafarm.com",
+    href: "https://ssddafarm.com"
   },
   {
     title: "Email",
     detail: "Reach us for orders and business queries.",
-    value: "ssddafarm@gamil.com"
+    value: "ssddafarm@gmail.com",
+    href: "mailto:ssddafarm@gmail.com"
   },
   {
     title: "WhatsApp",
     detail: "Message us directly for quick support.",
-    value: "+91 82877 72032"
+    value: "+91 82877 72032",
+    href: "https://wa.me/918287772032"
   }
 ];
+
+const productFeedbackStorageKey = "ssdda-product-feedback";
+const googleFormUrl = import.meta.env.VITE_GOOGLE_FORM_URL || "";
 
 const initialForm = {
   firstName: "",
@@ -332,7 +350,38 @@ function getCurrentPath() {
   const normalizedPath =
     pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
 
-  return ["/", "/about", "/contact"].includes(normalizedPath) ? normalizedPath : "/";
+  return ["/", "/about", "/contact", "/buy"].includes(normalizedPath) ? normalizedPath : "/";
+}
+
+function getInitialProductFeedback() {
+  if (typeof window === "undefined") {
+    return {};
+  }
+
+  try {
+    const rawFeedback = window.localStorage.getItem(productFeedbackStorageKey);
+    if (!rawFeedback) {
+      return {};
+    }
+
+    const parsedFeedback = JSON.parse(rawFeedback);
+    return parsedFeedback && typeof parsedFeedback === "object" ? parsedFeedback : {};
+  } catch (_error) {
+    return {};
+  }
+}
+
+function formatNutritionItem(item) {
+  const [label, ...rest] = item.split(":");
+  if (rest.length === 0) {
+    return item;
+  }
+
+  return (
+    <>
+      <strong>{label.trim()}:</strong> {rest.join(":").trim()}
+    </>
+  );
 }
 
 function SocialIcon({ icon }) {
@@ -374,9 +423,28 @@ function App() {
   const [selectedProduct, setSelectedProduct] = useState(getInitialProduct);
   const [formData, setFormData] = useState(initialForm);
   const [formState, setFormState] = useState({ status: "idle", message: "" });
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [productFeedback, setProductFeedback] = useState(getInitialProductFeedback);
+  const [feedbackDraft, setFeedbackDraft] = useState({ rating: 5, message: "" });
   const currentPath = getCurrentPath();
 
   const activeProduct = products.find((product) => product.id === selectedProduct);
+  const buyProduct = activeProduct || products[0];
+  const activeFeedback = productFeedback[selectedProduct] || [];
+  const averageRating = activeFeedback.length
+    ? (
+        activeFeedback.reduce((sum, item) => sum + Number(item.rating || 0), 0) /
+        activeFeedback.length
+      ).toFixed(1)
+    : "0.0";
+
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    window.localStorage.setItem(productFeedbackStorageKey, JSON.stringify(productFeedback));
+  }, [productFeedback]);
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -421,27 +489,82 @@ function App() {
     setFormData((current) => ({ ...current, [name]: value }));
   }
 
+  function handleFeedbackSubmit(event) {
+    event.preventDefault();
+
+    const trimmedMessage = feedbackDraft.message.trim();
+    if (!trimmedMessage) {
+      return;
+    }
+
+    const newEntry = {
+      rating: Number(feedbackDraft.rating),
+      message: trimmedMessage,
+      timestamp: new Date().toISOString()
+    };
+
+    setProductFeedback((current) => {
+      const productEntries = current[selectedProduct] || [];
+      return {
+        ...current,
+        [selectedProduct]: [newEntry, ...productEntries].slice(0, 20)
+      };
+    });
+
+    setFeedbackDraft({ rating: 5, message: "" });
+  }
+
   return (
     <div className="site">
       <header className="topbar">
         <div className="section-inner topbar-inner">
           <a className="brand" href="/" aria-label="SSDDA Farm home">
-            <span className="brand-mark">S</span>
-            <span className="brand-copy">SSDDA Farm</span>
+            <span className="brand-mark">SF</span>
+            <span className="brand-copy">SSDDA FARM</span>
           </a>
 
-          <nav className="nav-links">
-            <a className={currentPath === "/" ? "is-active" : ""} href="/">
+          <button
+            className="nav-toggle"
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="main-nav"
+            aria-label="Toggle menu"
+            type="button"
+            onClick={() => setIsMobileMenuOpen((open) => !open)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
+
+          <nav
+            id="main-nav"
+            className={isMobileMenuOpen ? "nav-links nav-links-open" : "nav-links"}
+          >
+            <a
+              className={currentPath === "/" ? "is-active" : ""}
+              href="/"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
               Home
             </a>
-            <a href="/#products">Products</a>
-            <a className={currentPath === "/about" ? "is-active" : ""} href="/about">
+            <a href="/#products" onClick={() => setIsMobileMenuOpen(false)}>
+              Products
+            </a>
+            <a
+              className={currentPath === "/about" ? "is-active" : ""}
+              href="/about"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
               About Us
             </a>
-            <a className={currentPath === "/contact" ? "is-active" : ""} href="/contact">
+            <a
+              className={currentPath === "/contact" ? "is-active" : ""}
+              href="/contact"
+              onClick={() => setIsMobileMenuOpen(false)}
+            >
               Contact
             </a>
-            <a className="nav-button" href="/#products">
+            <a className="nav-button" href="/buy?product=makhana" onClick={() => setIsMobileMenuOpen(false)}>
               Shop Now
             </a>
           </nav>
@@ -622,18 +745,23 @@ function App() {
                           <span>{product.price}</span>
                         </div>
                         <p>{product.teaser}</p>
-                        <button
-                          className="primary-button small"
-                          type="button"
-                          onClick={() => {
-                            setSelectedProduct(product.id);
-                            document.getElementById("details")?.scrollIntoView({
-                              behavior: "smooth"
-                            });
-                          }}
-                        >
-                          View Details
-                        </button>
+                        <div className="product-card-actions">
+                          <button
+                            className="primary-button small"
+                            type="button"
+                            onClick={() => {
+                              setSelectedProduct(product.id);
+                              document.getElementById("details")?.scrollIntoView({
+                                behavior: "smooth"
+                              });
+                            }}
+                          >
+                            View Details
+                          </button>
+                          <a className="secondary-button small" href={`/buy?product=${product.id}`}>
+                            Buy Options
+                          </a>
+                        </div>
                       </div>
                     </article>
                   ))}
@@ -724,6 +852,63 @@ function App() {
                         </div>
                       ))
                     : null}
+
+                  <div className="detail-card feedback-card">
+                    <h3>Product Feedback & Rating</h3>
+                    <p className="feedback-summary">
+                      Customer rating: <strong>{averageRating}</strong> / 5 from{" "}
+                      <strong>{activeFeedback.length}</strong> feedback entries.
+                    </p>
+                    <form className="feedback-form" onSubmit={handleFeedbackSubmit}>
+                      <label>
+                        Rating
+                        <select
+                          value={feedbackDraft.rating}
+                          onChange={(event) =>
+                            setFeedbackDraft((current) => ({
+                              ...current,
+                              rating: Number(event.target.value)
+                            }))
+                          }
+                        >
+                          <option value="5">5 - Excellent</option>
+                          <option value="4">4 - Very Good</option>
+                          <option value="3">3 - Good</option>
+                          <option value="2">2 - Fair</option>
+                          <option value="1">1 - Poor</option>
+                        </select>
+                      </label>
+                      <label>
+                        Feedback
+                        <textarea
+                          rows="4"
+                          placeholder="Share your experience with this product."
+                          value={feedbackDraft.message}
+                          onChange={(event) =>
+                            setFeedbackDraft((current) => ({
+                              ...current,
+                              message: event.target.value
+                            }))
+                          }
+                        />
+                      </label>
+                      <button className="primary-button small" type="submit">
+                        Submit Feedback
+                      </button>
+                    </form>
+                    {activeFeedback.length ? (
+                      <ul className="feedback-list">
+                        {activeFeedback.slice(0, 4).map((entry) => (
+                          <li key={`${entry.timestamp}-${entry.message}`}>
+                            <strong>{entry.rating}/5</strong>
+                            <span>{entry.message}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="feedback-empty">No feedback yet for this product.</p>
+                    )}
+                  </div>
                 </article>
 
                 <aside className="detail-sidebar">
@@ -732,10 +917,32 @@ function App() {
                   </article>
 
                   <article className="detail-card">
+                    <h3>Buy This Product</h3>
+                    <div className="buy-links">
+                      <a
+                        className="primary-button small"
+                        href={activeProduct.marketplace.amazon}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Buy on Amazon
+                      </a>
+                      <a
+                        className="secondary-button small"
+                        href={activeProduct.marketplace.flipkart}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Buy on Flipkart
+                      </a>
+                    </div>
+                  </article>
+
+                  <article className="detail-card">
                     <h3>Nutritional Value</h3>
                     <ul>
                       {(activeProduct.nutrition || activeProduct.facts).map((item) => (
-                        <li key={item}>{item}</li>
+                        <li key={item}>{formatNutritionItem(item)}</li>
                       ))}
                     </ul>
                   </article>
@@ -939,6 +1146,65 @@ function App() {
           </>
         ) : null}
 
+        {currentPath === "/buy" ? (
+          <>
+            <section className="section page-hero section-soft">
+              <div className="section-inner page-hero-grid">
+                <div className="page-copy">
+                  <span className="eyebrow">Buy Products</span>
+                  <h1>Choose your product and buy from trusted marketplaces.</h1>
+                  <p>
+                    SSDDA FARM products are available via Amazon and Flipkart. Select a product
+                    below to continue to the marketplace.
+                  </p>
+                </div>
+                <div className="page-hero-card">
+                  <img src={buyProduct.image} alt={buyProduct.name} />
+                </div>
+              </div>
+            </section>
+
+            <section className="section section-white">
+              <div className="section-inner buy-section">
+                <div className="product-tabs" role="tablist" aria-label="Choose product to buy">
+                  {products.map((product) => (
+                    <a
+                      key={product.id}
+                      className={selectedProduct === product.id ? "tab-button active" : "tab-button"}
+                      href={`/buy?product=${product.id}`}
+                    >
+                      {product.name}
+                    </a>
+                  ))}
+                </div>
+
+                <article className="detail-card buy-card">
+                  <h2>{buyProduct.name}</h2>
+                  <p>{buyProduct.teaser}</p>
+                  <div className="buy-links">
+                    <a
+                      className="primary-button"
+                      href={buyProduct.marketplace.amazon}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Buy on Amazon
+                    </a>
+                    <a
+                      className="secondary-button"
+                      href={buyProduct.marketplace.flipkart}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Buy on Flipkart
+                    </a>
+                  </div>
+                </article>
+              </div>
+            </section>
+          </>
+        ) : null}
+
         {currentPath === "/contact" ? (
           <>
             <section className="section page-hero section-soft">
@@ -972,10 +1238,18 @@ function App() {
                       <article key={item.title} className="contact-item">
                         <h3>{item.title}</h3>
                         <p>{item.detail}</p>
-                        <strong>{item.value}</strong>
+                        <a href={item.href} target={item.href.startsWith("http") ? "_blank" : undefined} rel={item.href.startsWith("http") ? "noreferrer" : undefined}>
+                          <strong>{item.value}</strong>
+                        </a>
                       </article>
                     ))}
                   </div>
+
+                  {googleFormUrl ? (
+                    <a className="secondary-button contact-google-form" href={googleFormUrl} target="_blank" rel="noreferrer">
+                      Open Google Form
+                    </a>
+                  ) : null}
                 </div>
 
                 <form className="contact-form" onSubmit={handleSubmit}>
@@ -1104,8 +1378,8 @@ function App() {
         <div className="section-inner footer-grid">
           <div className="footer-brand">
             <a className="brand inverse" href="/">
-              <span className="brand-mark">S</span>
-              <span className="brand-copy">SSDDA Farm</span>
+              <span className="brand-mark">SF</span>
+              <span className="brand-copy">SSDDA FARM</span>
             </a>
             <p>
               We bring wholesome dry fruits, foods, and snacks from honest sourcing to your
@@ -1130,19 +1404,20 @@ function App() {
             <h3>Quick Links</h3>
             <a href="/">Home</a>
             <a href="/#products">Products</a>
+            <a href="/buy?product=makhana">Buy Now</a>
             <a href="/about">About Us</a>
             <a href="/contact">Contact</a>
           </div>
 
           <div className="footer-column">
             <h3>Product Focus</h3>
-            <a href="/?product=makhana#details">
+            <a href="/buy?product=makhana">
               Makhana
             </a>
-            <a href="/?product=moringa#details">
+            <a href="/buy?product=moringa">
               Moringa Powder
             </a>
-            <a href="/?product=flaxseed#details">
+            <a href="/buy?product=flaxseed">
               Flax Seeds
             </a>
           </div>

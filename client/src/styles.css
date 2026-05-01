@@ -152,6 +152,13 @@ img {
   gap: 12px;
   font-weight: 800;
   letter-spacing: 0.01em;
+  min-width: 0;
+}
+
+.brand-copy {
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  line-height: 1;
 }
 
 .brand-mark {
@@ -164,11 +171,33 @@ img {
   background: linear-gradient(135deg, var(--accent), var(--accent-deep));
   color: #fff;
   box-shadow: 0 16px 34px rgba(37, 95, 212, 0.24);
+  font-size: 0.9rem;
 }
 
 .brand.inverse .brand-copy,
 .brand.inverse .brand-mark {
   color: #fff;
+}
+
+.nav-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(120, 102, 76, 0.2);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+.nav-toggle span {
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--text);
 }
 
 .nav-links {
@@ -189,6 +218,7 @@ img {
 
 .nav-links a:focus-visible,
 .brand:focus-visible,
+.nav-toggle:focus-visible,
 .nav-button:focus-visible,
 .primary-button:focus-visible,
 .secondary-button:focus-visible,
@@ -231,6 +261,10 @@ img {
   background: rgba(255, 255, 255, 0.7);
   color: var(--text);
   font-weight: 700;
+}
+
+.secondary-button.small {
+  padding: 12px 18px;
 }
 
 .nav-button:hover,
@@ -1026,6 +1060,12 @@ img {
   padding-top: 12px;
 }
 
+.product-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .product-head {
   display: flex;
   justify-content: space-between;
@@ -1071,6 +1111,10 @@ img {
   line-height: 1.85;
 }
 
+.detail-card ul strong {
+  color: var(--text);
+}
+
 .detail-card li + li {
   margin-top: 6px;
 }
@@ -1113,6 +1157,39 @@ img {
   display: block;
   margin-top: 10px;
   color: var(--accent-deep);
+}
+
+.contact-item a:hover strong {
+  text-decoration: underline;
+}
+
+.contact-google-form {
+  width: fit-content;
+  margin-top: 20px;
+}
+
+.buy-section {
+  display: grid;
+  gap: 24px;
+}
+
+.buy-card {
+  display: grid;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.buy-card h2 {
+  margin: 0;
+  font-family: var(--heading-font);
+  font-size: clamp(2rem, 3.3vw, 2.7rem);
+  letter-spacing: -0.03em;
+}
+
+.buy-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
 .social-panel {
@@ -1285,6 +1362,68 @@ img {
   color: #b94343;
 }
 
+.feedback-card {
+  gap: 16px;
+}
+
+.feedback-summary {
+  margin: 0;
+}
+
+.feedback-form {
+  display: grid;
+  gap: 12px;
+}
+
+.feedback-form label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.feedback-form select,
+.feedback-form textarea {
+  width: 100%;
+  border: 1px solid rgba(120, 102, 76, 0.16);
+  border-radius: 16px;
+  padding: 13px 14px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--text);
+  outline: none;
+}
+
+.feedback-form select:focus,
+.feedback-form textarea:focus {
+  border-color: rgba(37, 95, 212, 0.42);
+  box-shadow: 0 0 0 4px rgba(37, 95, 212, 0.08);
+}
+
+.feedback-list {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.feedback-list li {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(120, 102, 76, 0.16);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.feedback-list li strong {
+  color: var(--accent-deep);
+}
+
+.feedback-empty {
+  margin: 0;
+}
+
 .footer {
   padding: 72px 0 54px;
   background:
@@ -1445,13 +1584,58 @@ img {
   }
 
   .topbar-inner {
-    flex-direction: column;
-    align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px 14px;
+    padding-top: 14px;
+    padding-bottom: 14px;
+  }
+
+  .brand {
+    gap: 10px;
+  }
+
+  .brand-mark {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+  }
+
+  .brand-copy {
+    font-size: 1.42rem;
+    letter-spacing: 0.06em;
+  }
+
+  .nav-toggle {
+    display: inline-flex;
+    margin-left: 0;
+    width: 46px;
+    height: 46px;
   }
 
   .nav-links {
-    flex-wrap: wrap;
-    gap: 14px;
+    display: none;
+    width: 100%;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding-top: 6px;
+  }
+
+  .nav-links.nav-links-open {
+    display: flex;
+  }
+
+  .nav-links a {
+    width: 100%;
+    padding: 8px 0;
+  }
+
+  .nav-links .nav-button {
+    width: 100%;
   }
 
   .hero-actions,
@@ -1544,5 +1728,10 @@ img {
   .product-head {
     flex-direction: column;
     align-items: start;
+  }
+
+  .buy-links {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 }
